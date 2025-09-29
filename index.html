@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Farm Math Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(to bottom, #87CEEB, #E0F7E0);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: linear-gradient(to right, #4a7c4a, #6b9e6b);
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .game-area {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .farm-container {
+            flex: 2;
+            min-width: 800px;
+            background: #8bc34a;
+            border: 10px solid #5d4037;
+            border-radius: 15px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2), 0 5px 15px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .farm-grid {
+            display: grid;
+            grid-template-columns: repeat(40, 1fr);
+            grid-template-rows: repeat(40, 1fr);
+            gap: 1px;
+            width: 100%;
+            height: 800px;
+            background: #7cb342;
+        }
+        .cell {
+            background: #8bc34a;
+            position: relative;
+            transition: all 0.2s;
+        }
+        .cell:hover {
+            filter: brightness(1.1);
+        }
+        .fence {
+            background: #9ccc65;
+            border: 2px solid #8d6e63;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+        .fence-top {
+            border-top: 4px solid #5d4037;
+        }
+        .fence-bottom {
+            border-bottom: 4px solid #5d4037;
+        }
+        .fence-left {
+            border-left: 4px solid #5d4037;
+        }
+        .fence-right {
+            border-right: 4px solid #5d4037;
+        }
+        .question-area {
+            flex: 1;
+            min-width: 400px;
+            background: #f1f8e9;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .question-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        .item-preview {
+            text-align: center;
+            margin: 10px 0;
+            font-weight: bold;
+            color: #4a7c4a;
+        }
+        .answer-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border: 2px solid #4a7c4a;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        .answer-input:focus {
+            outline: none;
+            border-color: #2e5c2e;
+            box-shadow: 0 0 8px rgba(74, 124, 74, 0.5);
+        }
+        .submit-btn {
+            background: linear-gradient(to bottom, #4a7c4a, #3a6b3a);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .submit-btn:hover {
+            background: linear-gradient(to bottom, #3a6b3a, #2e5c2e);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .progress {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            text-align: center;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+        }
+        .item {
+            position: absolute;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 5px;
+            overflow: hidden;
+            transition: all 0.3s;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+            transform-style: preserve-3d;
+        }
+        .animal {
+            background: linear-gradient(145deg, #ffcc80, #ffb74d);
+            border: 2px solid #ff9800;
+        }
+        .crop {
+            background: linear-gradient(145deg, #a5d6a7, #81c784);
+            border: 2px solid #4caf50;
+        }
+        .building {
+            background: linear-gradient(145deg, #bcaaa4, #a1887f);
+            border: 2px solid #795548;
+        }
+        .item-icon {
+            font-size: 24px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        .timer {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .count {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .farm-stats {
+            background: #e8f5e9;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+        .stats-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #4a7c4a;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .stat-item {
+            background: white;
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Farm Math Game by Titan Business Pros LLC</h1>
+            <p>Solve word math problems to build your dream farm! Every 12 hours more animals and crops appear!</p>
+        </header>
+        
+        <div class="game-area">
+            <div class="farm-container">
+                <div class="farm-grid" id="farmGrid">
+                    <!-- Grid will be generated by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="question-area">
+                <div class="question-box">
+                    <div class="question-text" id="questionText">
+                        Welcome to your farm! Solve math problems to build your farm.
+                    </div>
+                    <div class="item-preview" id="itemPreview"></div>
+                    <input type="number" class="answer-input" id="answerInput" placeholder="Enter your answer">
+                    <button class="submit-btn" id="submitBtn">Submit Answer</button>
+                    <div class="message" id="message"></div>
+                </div>
+                
+                <div class="progress" id="progress">Progress: 0/50 items unlocked-Auto Save On!</div>
+                
+                <div class="farm-stats">
+                    <div class="stats-title">Farm Statistics/Game Auto Saves Progress!</div>
+                    <div class="stats-grid" id="statsGrid">
+                        <!-- Stats will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Farm items data with icons
+        const farmItems = [
+            // Animals (35 items)
+            { id: 1, type: 'animal', name: 'Horse', icon: '🐎', question: 'If you have to feed your horses 50 carrots and you have 200 carrots, how many carrots are left after you feed them?', answer: 150 },
+            { id: 2, type: 'animal', name: 'Cow', icon: '🐄', question: 'A cow produces 8 gallons of milk per day. How many gallons does it produce in 5 days?', answer: 40 },
+            { id: 3, type: 'animal', name: 'Chicken', icon: '🐔', question: 'If each chicken lays 3 eggs per day, how many eggs will 7 chickens lay in 2 days?', answer: 42 },
+            { id: 4, type: 'animal', name: 'Sheep', icon: '🐑', question: 'A farmer shears 12 sheep and gets 5 pounds of wool from each. How many pounds of wool does he get in total?', answer: 60 },
+            { id: 5, type: 'animal', name: 'Pig', icon: '🐖', question: 'If a pig eats 4 pounds of feed daily, how many pounds will 6 pigs eat in a week?', answer: 168 },
+            { id: 6, type: 'animal', name: 'Goat', icon: '🐐', question: 'A goat produces 1.5 liters of milk per day. How many liters will 4 goats produce in 3 days?', answer: 18 },
+            { id: 7, type: 'animal', name: 'Duck', icon: '🦆', question: 'If a duck lays 5 eggs per week, how many eggs will 8 ducks lay in 4 weeks?', answer: 160 },
+            { id: 8, type: 'animal', name: 'Turkey', icon: '🦃', question: 'A turkey weighs 15 pounds. How much will 3 turkeys weigh?', answer: 45 },
+            { id: 9, type: 'animal', name: 'Rabbit', icon: '🐇', question: 'If a rabbit has 6 babies in a litter, how many babies will 5 rabbits have?', answer: 30 },
+            { id: 10, type: 'animal', name: 'Llama', icon: '🦙', question: 'A llama needs 2 bales of hay per week. How many bales do 4 llamas need in 3 weeks?', answer: 24 },
+            { id: 11, type: 'animal', name: 'Alpaca', icon: '🐪', question: 'An alpaca produces 5 pounds of fleece per year. How many pounds will 7 alpacas produce?', answer: 35 },
+            { id: 12, type: 'animal', name: 'Donkey', icon: '🐴', question: 'A donkey can carry 100 pounds. How much can 3 donkeys carry?', answer: 300 },
+            { id: 13, type: 'animal', name: 'Goose', icon: '🪿', question: 'A goose lays 12 eggs per month. How many eggs will 5 geese lay in 2 months?', answer: 120 },
+            { id: 14, type: 'animal', name: 'Pony', icon: '🐎', question: 'A pony eats 10 pounds of hay per day. How many pounds will 2 ponies eat in 5 days?', answer: 100 },
+            { id: 15, type: 'animal', name: 'Beehive', icon: '🐝', question: 'A beehive produces 8 pounds of honey per month. How many pounds will 4 beehives produce in 3 months?', answer: 96 },
+            { id: 16, type: 'animal', name: 'Guinea Pig', icon: '🐹', question: 'If each guinea pig needs 1/4 pound of vegetables daily, how many pounds do 8 guinea pigs need in a week?', answer: 14 },
+            { id: 17, type: 'animal', name: 'Peacock', icon: '🦚', question: 'A peacock has 100 feathers on its tail. How many feathers do 3 peacocks have?', answer: 300 },
+            { id: 18, type: 'animal', name: 'Quail', icon: '🐦', question: 'A quail lays 5 eggs per week. How many eggs will 10 quails lay in 2 weeks?', answer: 100 },
+            { id: 19, type: 'animal', name: 'Emu', icon: '🐤', question: 'An emu egg weighs 1.5 pounds. How much do 6 emu eggs weigh?', answer: 9 },
+            { id: 20, type: 'animal', name: 'Bison', icon: '🐃', question: 'A bison eats 25 pounds of grass daily. How many pounds will 2 bison eat in 4 days?', answer: 200 },
+            { id: 21, type: 'animal', name: 'Deer', icon: '🦌', question: 'A deer needs 3 pounds of feed per day. How many pounds do 5 deer need in a week?', answer: 105 },
+            { id: 22, type: 'animal', name: 'Elk', icon: '🦌', question: 'An elk weighs 700 pounds. How much do 2 elk weigh?', answer: 1400 },
+            { id: 23, type: 'animal', name: 'Yak', icon: '🐂', question: 'A yak produces 2 gallons of milk per day. How many gallons will 3 yaks produce in 7 days?', answer: 42 },
+            { id: 24, type: 'animal', name: 'Ostrich', icon: '🐦', question: 'An ostrich egg weighs 3 pounds. How much do 4 ostrich eggs weigh?', answer: 12 },
+            { id: 25, type: 'animal', name: 'Pheasant', icon: '🐓', question: 'A pheasant lays 8 eggs per month. How many eggs will 6 pheasants lay in 2 months?', answer: 96 },
+            { id: 26, type: 'animal', name: 'Mule', icon: '🐴', question: 'A mule can pull 500 pounds. How much can 2 mules pull together?', answer: 1000 },
+            { id: 27, type: 'animal', name: 'Pigeon', icon: '🕊️', question: 'A pigeon flies 50 miles per day. How many miles will 4 pigeons fly in 3 days?', answer: 600 },
+            { id: 28, type: 'animal', name: 'Swan', icon: '🦢', question: 'A swan has 25,000 feathers. How many feathers do 2 swans have?', answer: 50000 },
+            { id: 29, type: 'animal', name: 'Rooster', icon: '🐓', question: 'A rooster crows 10 times per hour. How many times will 3 roosters crow in 5 hours?', answer: 150 },
+            { id: 30, type: 'animal', name: 'Geese', icon: '🪿', question: 'A flock of geese has 12 birds. How many geese are in 3 flocks?', answer: 36 },
+            { id: 31, type: 'animal', name: 'Calf', icon: '🐄', question: 'A calf drinks 2 gallons of milk per day. How many gallons will 5 calves drink in 4 days?', answer: 40 },
+            { id: 32, type: 'animal', name: 'Lamb', icon: '🐑', question: 'A lamb gains 0.5 pounds per day. How many pounds will 8 lambs gain in 10 days?', answer: 40 },
+            { id: 33, type: 'animal', name: 'Kid', icon: '🐐', question: 'A kid (baby goat) drinks 1 liter of milk per day. How many liters will 6 kids drink in 3 days?', answer: 18 },
+            { id: 34, type: 'animal', name: 'Piglet', icon: '🐖', question: 'A piglet weighs 3 pounds at birth. How much do 7 piglets weigh?', answer: 21 },
+            { id: 35, type: 'animal', name: 'Chick', icon: '🐥', question: 'A chick eats 0.1 pounds of feed per day. How many pounds will 20 chicks eat in 5 days?', answer: 10 },
+            
+            // Crops (15 items)
+            { id: 36, type: 'crop', name: 'Corn', icon: '🌽', question: 'You plant corn in a field that is 10 rows by 8 rows. How many corn plants are there?', answer: 80 },
+            { id: 37, type: 'crop', name: 'Wheat', icon: '🌾', question: 'A wheat field produces 5 bushels per square yard. How many bushels from a 6 by 7 yard field?', answer: 210 },
+            { id: 38, type: 'crop', name: 'Soybeans', icon: '🫘', question: 'Soybeans yield 3 pounds per plant. How many pounds from 25 plants?', answer: 75 },
+            { id: 39, type: 'crop', name: 'Oats', icon: '🌾', question: 'An oat field is 12 feet by 15 feet. How many square feet is the field?', answer: 180 },
+            { id: 40, type: 'crop', name: 'Barley', icon: '🌾', question: 'Barley sells for $4 per bushel. How much for 12 bushels?', answer: 48 },
+            { id: 41, type: 'crop', name: 'Sunflowers', icon: '🌻', question: 'A sunflower produces 1/4 pound of seeds. How many pounds from 20 sunflowers?', answer: 5 },
+            { id: 42, type: 'crop', name: 'Potatoes', icon: '🥔', question: 'A potato plant yields 8 potatoes. How many potatoes from 15 plants?', answer: 120 },
+            { id: 43, type: 'crop', name: 'Carrots', icon: '🥕', question: 'A carrot patch has 5 rows with 12 carrots each. How many carrots?', answer: 60 },
+            { id: 44, type: 'crop', name: 'Tomatoes', icon: '🍅', question: 'A tomato plant yields 6 tomatoes. How many tomatoes from 18 plants?', answer: 108 },
+            { id: 45, type: 'crop', name: 'Peppers', icon: '🫑', question: 'A pepper plant produces 4 peppers. How many peppers from 22 plants?', answer: 88 },
+            { id: 46, type: 'crop', name: 'Lettuce', icon: '🥬', question: 'Lettuce heads are planted 1 foot apart in a 8 by 10 foot area. How many heads?', answer: 80 },
+            { id: 47, type: 'crop', name: 'Cabbage', icon: '🥬', question: 'Cabbage sells for $2 per head. How much for 15 heads?', answer: 30 },
+            { id: 48, type: 'crop', name: 'Pumpkins', icon: '🎃', question: 'A pumpkin vine yields 3 pumpkins. How many pumpkins from 12 vines?', answer: 36 },
+            { id: 49, type: 'crop', name: 'Strawberries', icon: '🍓', question: 'A strawberry plant produces 1.5 pounds of berries. How many pounds from 10 plants?', answer: 15 },
+            { id: 50, type: 'crop', name: 'Blueberries', icon: '�', question: 'A blueberry bush yields 8 pounds of berries. How many pounds from 6 bushes?', answer: 48 },
+            
+            // Buildings and Equipment (15 items)
+            { id: 51, type: 'building', name: 'Barn', icon: '🏠', question: 'You need a barn to start a Farm. A barn costs $5000. You have $3200. How much more do you need?', answer: 1800 },
+            { id: 52, type: 'building', name: 'Tractor', icon: '🚜', question: 'A tractor costs $12,000. You make 12 monthly payments. How much is each payment?', answer: 1000 },
+            { id: 53, type: 'building', name: 'Silo', icon: '🏢', question: 'A silo holds 1000 bushels of grain. If it is 3/4 full, how many bushels are in it?', answer: 750 },
+            { id: 54, type: 'building', name: 'Windmill', icon: '🌬️', question: 'A windmill costs $8000. You save $200 per month. How many months to save enough?', answer: 40 },
+            { id: 55, type: 'building', name: 'Chicken Coop', icon: '🐔', question: 'Building a chicken coop requires 50 boards. You have 32. How many more do you need?', answer: 18 },
+            { id: 56, type: 'building', name: 'Pig Pen', icon: '🐖', question: 'A pig pen needs 40 feet of fencing. Each foot costs $3. How much for the fencing?', answer: 120 },
+            { id: 57, type: 'building', name: 'Stable', icon: '🏠', question: 'A stable has 8 stalls. Each stall fits 1 horse. How many horses can the stable hold?', answer: 8 },
+            { id: 58, type: 'building', name: 'Greenhouse', icon: '🏗️', question: 'A greenhouse costs $2500. You have $1800. How much more do you need?', answer: 700 },
+            { id: 59, type: 'building', name: 'Farmhouse', icon: '🏡', question: 'Painting a farmhouse requires 15 gallons of paint. Each gallon covers 400 sq ft. How many sq ft can be painted?', answer: 6000 },
+            { id: 60, type: 'building', name: 'Fence', icon: '🚧', question: 'A fence around a field is 120 feet long. Posts are placed every 10 feet. How many posts?', answer: 13 },
+            { id: 61, type: 'building', name: 'Irrigation System', icon: '💧', question: 'An irrigation system waters 5 acres per hour. How many acres in 8 hours?', answer: 40 },
+            { id: 62, type: 'building', name: 'Hay Baler', icon: '🧺', question: 'A hay baler makes 20 bales per hour. How many bales in 6 hours?', answer: 120 },
+            { id: 63, type: 'building', name: 'Plow', icon: '🔨', question: 'A plow can till 3 acres per day. How many acres in 5 days?', answer: 15 },
+            { id: 64, type: 'building', name: 'Seeder', icon: '🌱', question: 'A seeder plants 100 seeds per minute. How many seeds in 15 minutes?', answer: 1500 },
+            { id: 65, type: 'building', name: 'Harvester', icon: '🌾', question: 'A harvester collects 50 bushels per hour. How many bushels in 4 hours?', answer: 200 }
+        ];
+
+        // Game state
+        let gameState = {
+            currentItemIndex: 0,
+            placedItems: [],
+            animalCounts: {},
+            cropTimers: {},
+            lastSave: Date.now()
+        };
+
+        // DOM elements
+        const farmGrid = document.getElementById('farmGrid');
+        const questionText = document.getElementById('questionText');
+        const itemPreview = document.getElementById('itemPreview');
+        const answerInput = document.getElementById('answerInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const message = document.getElementById('message');
+        const progress = document.getElementById('progress');
+        const statsGrid = document.getElementById('statsGrid');
+
+        // Initialize the game
+        function initGame() {
+            createGrid();
+            loadGame();
+            updateQuestion();
+            updateProgress();
+            updateStats();
+            startGameLoop();
+        }
+
+        // Create the farm grid
+        function createGrid() {
+            farmGrid.innerHTML = '';
+            for (let i = 0; i < 1600; i++) { // 40x40 grid
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = `cell-${i}`;
+                farmGrid.appendChild(cell);
+            }
+            
+            // Create fenced areas (35 areas)
+            createFencedAreas();
+        }
+
+        // Create fenced areas for animals and crops
+        function createFencedAreas() {
+            // Create 35 fenced areas in different parts of the grid
+            const fenceConfigs = [
+                { x: 2, y: 2, width: 4, height: 4 },   // Area 1
+                { x: 8, y: 2, width: 4, height: 4 },   // Area 2
+                { x: 14, y: 2, width: 4, height: 4 },  // Area 3
+                { x: 20, y: 2, width: 4, height: 4 },  // Area 4
+                { x: 26, y: 2, width: 4, height: 4 },  // Area 5
+                { x: 32, y: 2, width: 4, height: 4 },  // Area 6
+                { x: 2, y: 8, width: 4, height: 4 },   // Area 7
+                { x: 8, y: 8, width: 4, height: 4 },   // Area 8
+                { x: 14, y: 8, width: 4, height: 4 },  // Area 9
+                { x: 20, y: 8, width: 4, height: 4 },  // Area 10
+                { x: 26, y: 8, width: 4, height: 4 },  // Area 11
+                { x: 32, y: 8, width: 4, height: 4 },  // Area 12
+                { x: 2, y: 14, width: 4, height: 4 },  // Area 13
+                { x: 8, y: 14, width: 4, height: 4 },  // Area 14
+                { x: 14, y: 14, width: 4, height: 4 }, // Area 15
+                { x: 20, y: 14, width: 4, height: 4 }, // Area 16
+                { x: 26, y: 14, width: 4, height: 4 }, // Area 17
+                { x: 32, y: 14, width: 4, height: 4 }, // Area 18
+                { x: 2, y: 20, width: 4, height: 4 },  // Area 19
+                { x: 8, y: 20, width: 4, height: 4 },  // Area 20
+                { x: 14, y: 20, width: 4, height: 4 }, // Area 21
+                { x: 20, y: 20, width: 4, height: 4 }, // Area 22
+                { x: 26, y: 20, width: 4, height: 4 }, // Area 23
+                { x: 32, y: 20, width: 4, height: 4 }, // Area 24
+                { x: 2, y: 26, width: 4, height: 4 },  // Area 25
+                { x: 8, y: 26, width: 4, height: 4 },  // Area 26
+                { x: 14, y: 26, width: 4, height: 4 }, // Area 27
+                { x: 20, y: 26, width: 4, height: 4 }, // Area 28
+                { x: 26, y: 26, width: 4, height: 4 }, // Area 29
+                { x: 32, y: 26, width: 4, height: 4 }, // Area 30
+                { x: 2, y: 32, width: 4, height: 4 },  // Area 31
+                { x: 8, y: 32, width: 4, height: 4 },  // Area 32
+                { x: 14, y: 32, width: 4, height: 4 }, // Area 33
+                { x: 20, y: 32, width: 4, height: 4 }, // Area 34
+                { x: 26, y: 32, width: 4, height: 4 }  // Area 35
+            ];
+            
+            fenceConfigs.forEach((config, index) => {
+                createFenceArea(config.x, config.y, config.width, config.height, index);
+            });
+        }
+
+        // Create a fenced area
+        function createFenceArea(startX, startY, width, height, areaId) {
+            for (let y = startY; y < startY + height; y++) {
+                for (let x = startX; x < startX + width; x++) {
+                    const cellIndex = y * 40 + x;
+                    const cell = document.getElementById(`cell-${cellIndex}`);
+                    if (cell) {
+                        cell.classList.add('fence');
+                        
+                        // Add border classes for the edges
+                        if (y === startY) cell.classList.add('fence-top');
+                        if (y === startY + height - 1) cell.classList.add('fence-bottom');
+                        if (x === startX) cell.classList.add('fence-left');
+                        if (x === startX + width - 1) cell.classList.add('fence-right');
+                        
+                        // Store area ID for placement
+                        cell.dataset.areaId = areaId;
+                    }
+                }
+            }
+        }
+
+        // Update the current question
+        function updateQuestion() {
+            if (gameState.currentItemIndex < farmItems.length) {
+                const currentItem = farmItems[gameState.currentItemIndex];
+                questionText.textContent = currentItem.question;
+                itemPreview.textContent = `Next item: ${currentItem.icon} ${currentItem.name}`;
+            } else {
+                questionText.textContent = 'Congratulations! You have completed your farm!';
+                itemPreview.textContent = 'All items unlocked!';
+                answerInput.style.display = 'none';
+                submitBtn.style.display = 'none';
+            }
+        }
+
+        // Check the answer and place the item if correct
+        function checkAnswer() {
+            const userAnswer = parseInt(answerInput.value);
+            const currentItem = farmItems[gameState.currentItemIndex];
+            
+            if (userAnswer === currentItem.answer) {
+                // Correct answer
+                message.textContent = `Correct! Placing ${currentItem.name} on your farm...`;
+                message.className = 'message success';
+                
+                // Place the item on the farm
+                placeItem(currentItem);
+                
+                // Move to next question
+                gameState.currentItemIndex++;
+                updateQuestion();
+                updateProgress();
+                updateStats();
+                saveGame();
+                
+                // Clear input
+                answerInput.value = '';
+            } else {
+                // Incorrect answer
+                message.textContent = 'Incorrect. Try again!';
+                message.className = 'message error';
+            }
+        }
+
+        // Place an item on the farm
+        function placeItem(item) {
+            // Find an available position for the item
+            const position = findAvailablePosition(item.type);
+            
+            if (position) {
+                // Calculate position and size based on item type
+                let width = 1, height = 1;
+                if (item.type === 'building') {
+                    width = 2;
+                    height = 4;
+                }
+                
+                // Create the item element
+                const itemElement = document.createElement('div');
+                itemElement.className = `item ${item.type}`;
+                itemElement.innerHTML = `<div class="item-icon">${item.icon}</div>`;
+                itemElement.id = `item-${item.id}`;
+                itemElement.style.width = `calc(${width} * (100% / 40) - 2px)`;
+                itemElement.style.height = `calc(${height} * (100% / 40) - 2px)`;
+                itemElement.style.left = `calc(${position.x} * (100% / 40))`;
+                itemElement.style.top = `calc(${position.y} * (100% / 40))`;
+                
+                // Position the item
+                farmGrid.appendChild(itemElement);
+                
+                // Add to game state
+                gameState.placedItems.push({
+                    id: item.id,
+                    type: item.type,
+                    position: { x: position.x, y: position.y },
+                    areaId: position.areaId,
+                    placedAt: Date.now(),
+                    width: width,
+                    height: height
+                });
+                
+                // Initialize counts or timers based on item type
+                if (item.type === 'animal') {
+                    gameState.animalCounts[item.id] = 1;
+                    updateAnimalCount(item.id);
+                } else if (item.type === 'crop') {
+                    gameState.cropTimers[item.id] = Date.now();
+                    startCropTimer(item.id);
+                }
+            }
+        }
+
+        // Find an available position for an item
+        function findAvailablePosition(type) {
+            // For animals and crops, find an empty fenced cell in an unused area
+            if (type === 'animal' || type === 'crop') {
+                // Get all used area IDs
+                const usedAreas = new Set();
+                gameState.placedItems.forEach(item => {
+                    if (item.type === 'animal' || item.type === 'crop') {
+                        usedAreas.add(item.areaId);
+                    }
+                });
+                
+                // Find an unused area
+                for (let areaId = 0; areaId < 35; areaId++) {
+                    if (!usedAreas.has(areaId)) {
+                        // Find a cell in this area
+                        for (let i = 0; i < 1600; i++) {
+                            const cell = document.getElementById(`cell-${i}`);
+                            if (cell && cell.dataset.areaId == areaId && cell.children.length === 0) {
+                                const x = i % 40;
+                                const y = Math.floor(i / 40);
+                                return { x, y, areaId };
+                            }
+                        }
+                    }
+                }
+            }
+            
+            // For buildings, find an empty area (not in a fenced area)
+            if (type === 'building') {
+                for (let i = 0; i < 1600; i++) {
+                    const cell = document.getElementById(`cell-${i}`);
+                    if (cell && !cell.classList.contains('fence') && cell.children.length === 0) {
+                        const x = i % 40;
+                        const y = Math.floor(i / 40);
+                        return { x, y, areaId: null };
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // Update animal count display
+        function updateAnimalCount(animalId) {
+            const count = gameState.animalCounts[animalId];
+            const itemElement = document.getElementById(`item-${animalId}`);
+            if (itemElement) {
+                let countElement = itemElement.querySelector('.count');
+                if (!countElement) {
+                    countElement = document.createElement('div');
+                    countElement.className = 'count';
+                    itemElement.appendChild(countElement);
+                }
+                countElement.textContent = count;
+            }
+        }
+
+        // Start crop timer
+        function startCropTimer(cropId) {
+            const itemElement = document.getElementById(`item-${cropId}`);
+            if (itemElement) {
+                let timerElement = itemElement.querySelector('.timer');
+                if (!timerElement) {
+                    timerElement = document.createElement('div');
+                    timerElement.className = 'timer';
+                    itemElement.appendChild(timerElement);
+                }
+                
+                // Update timer every second
+                const timerInterval = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - gameState.cropTimers[cropId]) / 1000);
+                    const remaining = Math.max(0, 300 - elapsed); // 5 minutes = 300 seconds
+                    
+                    if (remaining > 0) {
+                        const minutes = Math.floor(remaining / 60);
+                        const seconds = remaining % 60;
+                        timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    } else {
+                        timerElement.textContent = 'Ready!';
+                        clearInterval(timerInterval);
+                    }
+                }, 1000);
+            }
+        }
+
+        // Update progress display
+        function updateProgress() {
+            progress.textContent = `Progress: ${gameState.currentItemIndex}/${farmItems.length} items unlocked`;
+        }
+
+        // Update farm statistics
+        function updateStats() {
+            statsGrid.innerHTML = '';
+            
+            // Count items by type
+            const animalCount = gameState.placedItems.filter(item => item.type === 'animal').length;
+            const cropCount = gameState.placedItems.filter(item => item.type === 'crop').length;
+            const buildingCount = gameState.placedItems.filter(item => item.type === 'building').length;
+            
+            // Calculate total animals
+            let totalAnimals = 0;
+            Object.values(gameState.animalCounts).forEach(count => {
+                totalAnimals += count;
+            });
+            
+            // Add stats to the grid
+            const stats = [
+                { name: 'Animals', value: animalCount },
+                { name: 'Crops', value: cropCount },
+                { name: 'Buildings', value: buildingCount },
+                { name: 'Total Animals', value: totalAnimals },
+                { name: 'Fenced Areas', value: `${gameState.placedItems.filter(item => item.type === 'animal' || item.type === 'crop').length}/35` },
+                { name: 'Completion', value: `${Math.round((gameState.currentItemIndex / farmItems.length) * 100)}%` }
+            ];
+            
+            stats.forEach(stat => {
+                const statElement = document.createElement('div');
+                statElement.className = 'stat-item';
+                statElement.innerHTML = `<div>${stat.name}</div><div style="font-weight: bold; color: #4a7c4a;">${stat.value}</div>`;
+                statsGrid.appendChild(statElement);
+            });
+        }
+
+        // Game loop for animal multiplication
+        function startGameLoop() {
+            setInterval(() => {
+                // Check for animal multiplication (every 12 hours)
+                const now = Date.now();
+                Object.keys(gameState.animalCounts).forEach(animalId => {
+                    const animalData = gameState.placedItems.find(item => item.id === parseInt(animalId));
+                    if (animalData && gameState.animalCounts[animalId] < 10) {
+                        const hoursSincePlacement = (now - animalData.placedAt) / (1000 * 60 * 60);
+                        const expectedCount = Math.min(10, 1 + Math.floor(hoursSincePlacement / 12));
+                        
+                        if (expectedCount > gameState.animalCounts[animalId]) {
+                            gameState.animalCounts[animalId] = expectedCount;
+                            updateAnimalCount(parseInt(animalId));
+                            updateStats();
+                            saveGame();
+                        }
+                    }
+                });
+            }, 60000); // Check every minute
+        }
+
+        // Save game state to localStorage
+        function saveGame() {
+            gameState.lastSave = Date.now();
+            localStorage.setItem('farmMathGame', JSON.stringify(gameState));
+        }
+
+        // Load game state from localStorage
+        function loadGame() {
+            const savedGame = localStorage.getItem('farmMathGame');
+            if (savedGame) {
+                const parsedGame = JSON.parse(savedGame);
+                gameState = { ...gameState, ...parsedGame };
+                
+                // Restore placed items
+                gameState.placedItems.forEach(item => {
+                    const farmItem = farmItems.find(fi => fi.id === item.id);
+                    if (farmItem) {
+                        // Recreate the item element
+                        const itemElement = document.createElement('div');
+                        itemElement.className = `item ${farmItem.type}`;
+                        itemElement.innerHTML = `<div class="item-icon">${farmItem.icon}</div>`;
+                        itemElement.id = `item-${farmItem.id}`;
+                        itemElement.style.width = `calc(${item.width} * (100% / 40) - 2px)`;
+                        itemElement.style.height = `calc(${item.height} * (100% / 40) - 2px)`;
+                        itemElement.style.left = `calc(${item.position.x} * (100% / 40))`;
+                        itemElement.style.top = `calc(${item.position.y} * (100% / 40))`;
+                        
+                        // Position the item
+                        farmGrid.appendChild(itemElement);
+                        
+                        // Restore counts or timers
+                        if (farmItem.type === 'animal') {
+                            updateAnimalCount(farmItem.id);
+                        } else if (farmItem.type === 'crop') {
+                            startCropTimer(farmItem.id);
+                        }
+                    }
+                });
+            }
+        }
+
+        // Event listeners
+        submitBtn.addEventListener('click', checkAnswer);
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        // Initialize the game when the page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
