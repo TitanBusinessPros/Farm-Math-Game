@@ -248,13 +248,25 @@
             text-align: center;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
+        .animal-clone {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.5s;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Farm Math Game by Titan Business Pros LLC</h1>
-            <p>Solve word math problems to build your dream farm! Every 12 hours more animals and crops appear!</p>
+            <h1>3D Farm Math Game</h1>
+            <p>Solve math problems to build your dream farm!</p>
         </header>
         
         <div class="game-area">
@@ -275,10 +287,10 @@
                     <div class="message" id="message"></div>
                 </div>
                 
-                <div class="progress" id="progress">Progress: 0/50 items unlocked-Auto Save On!</div>
+                <div class="progress" id="progress">Progress: 0/50 items unlocked</div>
                 
                 <div class="farm-stats">
-                    <div class="stats-title">Farm Statistics/Game Auto Saves Progress!</div>
+                    <div class="stats-title">Farm Statistics</div>
                     <div class="stats-grid" id="statsGrid">
                         <!-- Stats will be populated by JavaScript -->
                     </div>
@@ -342,7 +354,7 @@
             { id: 47, type: 'crop', name: 'Cabbage', icon: '🥬', question: 'Cabbage sells for $2 per head. How much for 15 heads?', answer: 30 },
             { id: 48, type: 'crop', name: 'Pumpkins', icon: '🎃', question: 'A pumpkin vine yields 3 pumpkins. How many pumpkins from 12 vines?', answer: 36 },
             { id: 49, type: 'crop', name: 'Strawberries', icon: '🍓', question: 'A strawberry plant produces 1.5 pounds of berries. How many pounds from 10 plants?', answer: 15 },
-            { id: 50, type: 'crop', name: 'Blueberries', icon: '�', question: 'A blueberry bush yields 8 pounds of berries. How many pounds from 6 bushes?', answer: 48 },
+            { id: 50, type: 'crop', name: 'Blueberries', icon: '🫐', question: 'A blueberry bush yields 8 pounds of berries. How many pounds from 6 bushes?', answer: 48 },
             
             // Buildings and Equipment (15 items)
             { id: 51, type: 'building', name: 'Barn', icon: '🏠', question: 'You need a barn to start a Farm. A barn costs $5000. You have $3200. How much more do you need?', answer: 1800 },
@@ -368,6 +380,7 @@
             placedItems: [],
             animalCounts: {},
             cropTimers: {},
+            animalTimers: {},
             lastSave: Date.now()
         };
 
@@ -556,6 +569,7 @@
                 // Initialize counts or timers based on item type
                 if (item.type === 'animal') {
                     gameState.animalCounts[item.id] = 1;
+                    gameState.animalTimers[item.id] = Date.now();
                     updateAnimalCount(item.id);
                 } else if (item.type === 'crop') {
                     gameState.cropTimers[item.id] = Date.now();
@@ -620,6 +634,56 @@
                 }
                 countElement.textContent = count;
             }
+        }
+
+        // Add a new animal to the pen
+        function addAnimalToPen(animalId) {
+            const animalData = gameState.placedItems.find(item => item.id === animalId);
+            if (!animalData || gameState.animalCounts[animalId] >= 10) return;
+            
+            // Increment the animal count
+            gameState.animalCounts[animalId]++;
+            updateAnimalCount(animalId);
+            
+            // Find the fenced area for this animal
+            const areaId = animalData.areaId;
+            
+            // Find an empty cell in this area for the new animal
+            for (let i = 0; i < 1600; i++) {
+                const cell = document.getElementById(`cell-${i}`);
+                if (cell && cell.dataset.areaId == areaId && cell.children.length === 0) {
+                    const x = i % 40;
+                    const y = Math.floor(i / 40);
+                    
+                    // Create a new animal element
+                    const animalElement = document.createElement('div');
+                    animalElement.className = 'animal-clone';
+                    animalElement.innerHTML = farmItems.find(item => item.id === animalId).icon;
+                    animalElement.style.left = `calc(${x} * (100% / 40))`;
+                    animalElement.style.top = `calc(${y} * (100% / 40))`;
+                    animalElement.style.background = 'linear-gradient(145deg, #ffcc80, #ffb74d)';
+                    animalElement.style.border = '1px solid #ff9800';
+                    
+                    // Add to the farm grid
+                    farmGrid.appendChild(animalElement);
+                    
+                    // Save to game state
+                    gameState.placedItems.push({
+                        id: animalId,
+                        type: 'animal-clone',
+                        position: { x, y },
+                        areaId: areaId,
+                        placedAt: Date.now(),
+                        width: 1,
+                        height: 1
+                    });
+                    
+                    break;
+                }
+            }
+            
+            updateStats();
+            saveGame();
         }
 
         // Start crop timer
@@ -693,17 +757,17 @@
             setInterval(() => {
                 // Check for animal multiplication (every 12 hours)
                 const now = Date.now();
-                Object.keys(gameState.animalCounts).forEach(animalId => {
-                    const animalData = gameState.placedItems.find(item => item.id === parseInt(animalId));
+                Object.keys(gameState.animalTimers).forEach(animalId => {
+                    const animalData = gameState.placedItems.find(item => item.id === parseInt(animalId) && item.type === 'animal');
                     if (animalData && gameState.animalCounts[animalId] < 10) {
-                        const hoursSincePlacement = (now - animalData.placedAt) / (1000 * 60 * 60);
-                        const expectedCount = Math.min(10, 1 + Math.floor(hoursSincePlacement / 12));
+                        const hoursSinceLastMultiplication = (now - gameState.animalTimers[animalId]) / (1000 * 60 * 60);
                         
-                        if (expectedCount > gameState.animalCounts[animalId]) {
-                            gameState.animalCounts[animalId] = expectedCount;
-                            updateAnimalCount(parseInt(animalId));
-                            updateStats();
-                            saveGame();
+                        if (hoursSinceLastMultiplication >= 12) {
+                            // Reset the timer
+                            gameState.animalTimers[animalId] = now;
+                            
+                            // Add a new animal to the pen
+                            addAnimalToPen(parseInt(animalId));
                         }
                     }
                 });
@@ -729,19 +793,30 @@
                     if (farmItem) {
                         // Recreate the item element
                         const itemElement = document.createElement('div');
-                        itemElement.className = `item ${farmItem.type}`;
+                        if (item.type === 'animal-clone') {
+                            itemElement.className = 'animal-clone';
+                            itemElement.style.width = `calc(1 * (100% / 40) - 2px)`;
+                            itemElement.style.height = `calc(1 * (100% / 40) - 2px)`;
+                            itemElement.style.left = `calc(${item.position.x} * (100% / 40))`;
+                            itemElement.style.top = `calc(${item.position.y} * (100% / 40))`;
+                            itemElement.style.background = 'linear-gradient(145deg, #ffcc80, #ffb74d)';
+                            itemElement.style.border = '1px solid #ff9800';
+                        } else {
+                            itemElement.className = `item ${farmItem.type}`;
+                            itemElement.style.width = `calc(${item.width} * (100% / 40) - 2px)`;
+                            itemElement.style.height = `calc(${item.height} * (100% / 40) - 2px)`;
+                            itemElement.style.left = `calc(${item.position.x} * (100% / 40))`;
+                            itemElement.style.top = `calc(${item.position.y} * (100% / 40))`;
+                        }
+                        
                         itemElement.innerHTML = `<div class="item-icon">${farmItem.icon}</div>`;
-                        itemElement.id = `item-${farmItem.id}`;
-                        itemElement.style.width = `calc(${item.width} * (100% / 40) - 2px)`;
-                        itemElement.style.height = `calc(${item.height} * (100% / 40) - 2px)`;
-                        itemElement.style.left = `calc(${item.position.x} * (100% / 40))`;
-                        itemElement.style.top = `calc(${item.position.y} * (100% / 40))`;
+                        itemElement.id = `item-${farmItem.id}-${Date.now()}`; // Unique ID for clones
                         
                         // Position the item
                         farmGrid.appendChild(itemElement);
                         
                         // Restore counts or timers
-                        if (farmItem.type === 'animal') {
+                        if (farmItem.type === 'animal' && item.type !== 'animal-clone') {
                             updateAnimalCount(farmItem.id);
                         } else if (farmItem.type === 'crop') {
                             startCropTimer(farmItem.id);
